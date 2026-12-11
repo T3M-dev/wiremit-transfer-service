@@ -9,7 +9,7 @@ This is the reference for the submitted code, how to run it, what it demonstrate
 | Task 1: database and reports | PostgreSQL schema, sample records, and three reporting queries in `database/` |
 | Task 2: fee correction | Integer cent calculation in `src/FeeCalculator.php`, checked against all five required examples |
 | Task 3: API | Five endpoints in `src/Api.php` and `public/`, with validation and automated endpoint checks |
-| Task 4: run anywhere | `Dockerfile`, `compose.yaml`, `.env.example`, GitHub Actions, and README |
+| Task 4: run anywhere | `Dockerfile`, `docker-compose.yml`, `.env.example`, GitHub Actions, and README |
 | Task 5: presentation | Repeatable walkthrough below; the live presentation is done by the candidate |
 | Optional client focus | Two screen Flutter demo for browser and Android in `mobile/` |
 
