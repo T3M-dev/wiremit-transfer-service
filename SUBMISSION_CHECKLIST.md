@@ -13,7 +13,7 @@ This checklist follows the Wiremit Graduate Trainee practical. The [project guid
 - [x] Add GitHub Actions for push and pull request checks.
 - [x] Confirm the live PostgreSQL/API smoke check and SQL reports pass.
 - [x] Confirm Flutter analysis and tests pass in this checkout.
-- [ ] Publish the repository publicly and confirm GitHub Actions passes.
+- [x] Publish the repository publicly and confirm GitHub Actions passes.
 - [ ] Email the public repository link to hr@wiremit.com with subject `GT Practical: [Your full name]` before **Friday, 11 December 2026, 5:00 pm Harare time**. The candidate must send this email.
 - [ ] Stop pushing changes after the deadline.
 

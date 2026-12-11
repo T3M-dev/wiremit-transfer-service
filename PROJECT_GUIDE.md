@@ -116,7 +116,7 @@ flutter test
 - Flutter analysis reported no issues; its two tests passed in this checkout.
 - `docker compose config --quiet` passed. Docker built the API, PostgreSQL initialized the sample data, `/health` returned `ok`, and all three reports ran. A live USD 100.00 transfer was created and cancelled.
 - An Android APK build was started but did not complete in the available local environment; an emulator/device run remains to be confirmed.
-- The GitHub Actions workflow runs PHP, Docker/PostgreSQL, and Flutter checks on push and pull request. Its first remote run must be confirmed after publishing.
+- The GitHub Actions workflow runs PHP, Docker/PostgreSQL, and Flutter checks on push and pull request. Both jobs passed on the second remote run after pinning CI to the locally validated Flutter 3.44.9 SDK.
 - A network timeout after `POST /transfers` leaves the result uncertain. A retry could create a duplicate because this version has no idempotency key. Before real use, add idempotency, authentication/authorization, HTTPS, and a payment provider/state transition service.
 
 ## Submission checkpoint
