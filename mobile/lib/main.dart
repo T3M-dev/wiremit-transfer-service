@@ -272,6 +272,9 @@ class _TransferHomeState extends State<TransferHome> {
     try {
       await api.cancel(transfer.id);
       if (!mounted) return;
+      if (lastCreated?.id == transfer.id) {
+        setState(() => lastCreated = null);
+      }
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('Transfer cancelled.')));

@@ -2,6 +2,8 @@
 
 A small first version of a USD transfers service for Wiremit's Graduate Trainee engineering practical.
 
+See [PROJECT_GUIDE.md](PROJECT_GUIDE.md) for the complete project map, decisions, API contract, demo steps, validation evidence, and remaining work.
+
 ## Scope and focus
 
 This submission focuses on backend API design, data integrity and repeatable local setup. It uses PHP 8.3, PDO and PostgreSQL. I chose this focus because my current work involves PHP APIs and mobile applications; I kept the practical's required transfer flow small enough to explain end to end.

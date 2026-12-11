@@ -19,6 +19,25 @@ jobs:
         run: php tests/run.php
       - name: Build API container
         run: docker build -t wiremit-transfers-api .
+      - name: Start PostgreSQL and API
+        env:
+          POSTGRES_PASSWORD: ci-local-only
+        run: docker compose up --build --wait -d
+      - name: Check live API and reporting queries
+        env:
+          POSTGRES_PASSWORD: ci-local-only
+        run: |
+          curl --fail --show-error --retry 10 --retry-delay 1 --retry-all-errors http://localhost:8080/health
+          created=$(curl --fail --show-error --silent -X POST http://localhost:8080/transfers -H 'Content-Type: application/json' -d '{"customerId":1,"recipientId":1,"amount":"100.00"}')
+          echo "$created" | jq -e '.transfer.fee == "3.00" and .transfer.total == "103.00" and .transfer.status == "PENDING"'
+          id=$(echo "$created" | jq -r '.transfer.id')
+          curl --fail --show-error --silent -X PATCH "http://localhost:8080/transfers/$id/cancel" | jq -e '.transfer.status == "CANCELLED"'
+          docker compose exec -T db psql -U wiremit -d wiremit -v ON_ERROR_STOP=1 -f /opt/queries.sql
+      - name: Stop containers
+        if: always()
+        env:
+          POSTGRES_PASSWORD: ci-local-only
+        run: docker compose down -v
 
   mobile:
     runs-on: ubuntu-latest
