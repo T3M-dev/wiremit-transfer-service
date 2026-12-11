@@ -65,6 +65,11 @@ check('GET /health reports a reachable database', function (): void {
     same(['status' => 'ok'], $result['body']);
 });
 
+check('GET /health reports database unavailability', function (): void {
+    $result = Api::dispatch(null, 'GET', '/health', [], null);
+    same(503, $result['status']);
+    same('error', $result['body']['status']);
+});
 check('POST /transfers creates a pending transfer with calculated fee and total', function (): void {
     $result = Api::dispatch(database(), 'POST', '/transfers', [], [
         'customerId' => 1,
@@ -88,6 +93,16 @@ check('POST /transfers rejects an amount outside the allowed range', function ()
     same(0, (int) $db->query('SELECT COUNT(*) FROM transfers')->fetchColumn());
 });
 
+check('POST /transfers rejects amounts above the maximum and excess decimal places', function (): void {
+    foreach (['1000.01', '10.001'] as $amount) {
+        $result = Api::dispatch(database(), 'POST', '/transfers', [], [
+            'customerId' => 1,
+            'recipientId' => 1,
+            'amount' => $amount,
+        ]);
+        same(400, $result['status']);
+    }
+});
 check('POST /transfers rejects a recipient belonging to another customer', function (): void {
     $result = Api::dispatch(database(), 'POST', '/transfers', [], [
         'customerId' => 1,
@@ -123,6 +138,10 @@ check('PATCH /transfers/{id}/cancel changes pending to cancelled and rejects a s
     same(409, Api::dispatch($db, 'PATCH', '/transfers/' . $id . '/cancel', [], null)['status']);
 });
 
+check('GET /customers/{id}/transfers rejects an unknown status filter', function (): void {
+    $result = Api::dispatch(database(), 'GET', '/customers/1/transfers', ['status' => 'UNKNOWN'], null);
+    same(400, $result['status']);
+});
 check('GET /customers/{id}/transfers applies a status filter', function (): void {
     $db = database();
     Api::dispatch($db, 'POST', '/transfers', [], [
