@@ -33,6 +33,7 @@ final class FeeCalculator
     /** 3% rounded half up to a cent, with a USD 2.00 minimum. */
     public static function calculateFeeCents(int $amountCents): int
     {
+        // Adding half the divisor implements half-up rounding using integer cents.
         $percentageFeeCents = intdiv(($amountCents * 3) + 50, 100);
         return max(self::MINIMUM_FEE_CENTS, $percentageFeeCents);
     }

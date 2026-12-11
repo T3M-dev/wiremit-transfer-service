@@ -269,6 +269,7 @@ class _TransferHomeState extends State<TransferHome> {
     });
     try {
       final result = await api.list(requestedCustomer);
+      // Ignore stale responses after switching customers or starting a newer load.
       if (!mounted ||
           requestId != listRequest ||
           customer.id != requestedCustomer) {

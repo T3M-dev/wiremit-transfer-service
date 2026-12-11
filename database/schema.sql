@@ -25,6 +25,7 @@ CREATE TABLE transfers (
     status VARCHAR(9) NOT NULL DEFAULT 'PENDING'
         CHECK (status IN ('PENDING', 'PAID', 'FAILED', 'CANCELLED')),
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    -- Enforce ownership in the database even if a caller bypasses API validation.
     CONSTRAINT transfer_recipient_belongs_to_customer
         FOREIGN KEY (customer_id, recipient_id)
         REFERENCES recipients(customer_id, id)
