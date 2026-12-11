@@ -93,6 +93,18 @@ check('POST /transfers rejects an amount outside the allowed range', function ()
     same(0, (int) $db->query('SELECT COUNT(*) FROM transfers')->fetchColumn());
 });
 
+check('POST /transfers rejects a customer that does not exist', function (): void {
+    $db = database();
+    $result = Api::dispatch($db, 'POST', '/transfers', [], [
+        'customerId' => 999,
+        'recipientId' => 1,
+        'amount' => '100.00',
+    ]);
+    same(400, $result['status']);
+    same('Customer does not exist', $result['body']['message']);
+    same(0, (int) $db->query('SELECT COUNT(*) FROM transfers')->fetchColumn());
+});
+
 check('POST /transfers rejects amounts above the maximum and excess decimal places', function (): void {
     foreach (['1000.01', '10.001'] as $amount) {
         $result = Api::dispatch(database(), 'POST', '/transfers', [], [
@@ -141,6 +153,12 @@ check('PATCH /transfers/{id}/cancel changes pending to cancelled and rejects a s
 check('GET /customers/{id}/transfers rejects an unknown status filter', function (): void {
     $result = Api::dispatch(database(), 'GET', '/customers/1/transfers', ['status' => 'UNKNOWN'], null);
     same(400, $result['status']);
+});
+
+check('GET /customers/{id}/transfers returns 404 for a missing customer', function (): void {
+    $result = Api::dispatch(database(), 'GET', '/customers/999/transfers', [], null);
+    same(404, $result['status']);
+    same('Customer not found', $result['body']['message']);
 });
 check('GET /customers/{id}/transfers applies a status filter', function (): void {
     $db = database();

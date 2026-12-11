@@ -67,10 +67,10 @@ Base URL on the host: `http://localhost:8080`.
 | Method and path | Result |
 | --- | --- |
 | `GET /health` | `200 {"status":"ok"}` when database is reachable; `503` otherwise |
-| `POST /transfers` | Validate and create a PENDING transfer; `201`, or `400` for invalid input |
+| `POST /transfers` | Validate and create a PENDING transfer; `201`, or `400` for invalid input, including a missing customer or a recipient owned by someone else |
 | `GET /transfers/{id}` | One transfer; `404` when missing |
 | `PATCH /transfers/{id}/cancel` | Cancel PENDING; `409` when it is already in another status |
-| `GET /customers/{id}/transfers?status=PENDING` | Newest first; optional status filter |
+| `GET /customers/{id}/transfers?status=PENDING` | Newest first; optional status filter; `404` when the customer does not exist |
 
 Example create request in PowerShell:
 
@@ -121,11 +121,11 @@ flutter test
 
 ## Validation and limits
 
-- PHP API and fee checks passed in this checkout: 11 passed, 0 failed; PHP syntax checks also passed.
+- PHP API and fee checks passed in this checkout: 13 passed, 0 failed; PHP syntax checks also passed.
 - Flutter analysis reported no issues; its two tests and web build passed in this checkout.
 - `docker compose config --quiet` passed. Docker built the API, PostgreSQL initialized the sample data, `/health` returned `ok`, and all three reports ran. A live USD 100.00 transfer was created and cancelled.
 - An Android APK build was started but did not complete in the available local environment; an emulator/device run remains to be confirmed.
-- The GitHub Actions workflow runs PHP, Docker/PostgreSQL, Flutter tests, and a Flutter web build on push and pull request. Both jobs passed before web support was added; the new web build gate will be confirmed on the next push.
+- The GitHub Actions workflow runs PHP, Docker/PostgreSQL, Flutter tests, and a Flutter web build on push and pull request. Both jobs passed with web support on the fourth remote run.
 - A network timeout after `POST /transfers` leaves the result uncertain. A retry could create a duplicate because this version has no idempotency key. Before real use, add idempotency, authentication/authorization, HTTPS, and a payment provider/state transition service.
 
 ## Submission checkpoint
