@@ -20,7 +20,7 @@ This checklist follows the Wiremit Graduate Trainee practical. The [project guid
 ## Presentation rehearsal
 
 - [ ] Start the service from a fresh checkout using the README.
-- [ ] Create a transfer and explain the USD 100.00 → USD 3.00 fee → USD 103.00 total example.
+- [ ] Create a transfer and explain the USD 100.00 -> USD 3.00 fee -> USD 103.00 total example.
 - [ ] Show an invalid amount returning 400, then cancel a pending transfer and show a repeated cancel returning 409.
 - [ ] Run all three SQL reports and explain the recipient ownership constraint.
 - [ ] Demonstrate the Flutter client in a browser or on an Android device.

@@ -24,10 +24,10 @@ Requirements: Docker Desktop with Docker Compose.
 
 ```powershell
 Copy-Item .env.example .env
-docker compose up --build
+docker compose up --build -d
 ```
 
-The API is available at `http://localhost:8080`. PostgreSQL is available inside the Compose network as `db:5432`; it is not published to the host by default.
+The API is available at `http://localhost:8080`. PostgreSQL is available inside the Compose network as `db:5432`; it is not published to the host by default. Check startup with `docker compose ps` and `curl.exe http://localhost:8080/health`. To stop the services, run `docker compose down`.
 
 The database applies `database/schema.sql` and `database/sample_data.sql` on first startup. To reset the sample database, run `docker compose down -v` and start it again. This removes the local Compose database volume.
 
