@@ -54,10 +54,10 @@ flutter run
 For a browser demo, run this from `mobile/` instead:
 
 ```powershell
-flutter run -d chrome --web-port 7357
+flutter run -d web-server --web-hostname localhost --web-port 7357
 ```
 
-Edge also works with `-d edge`. Open the URL printed by Flutter. The browser demo uses `http://localhost:8080` for the API; Compose allows requests from the Flutter development server at `http://localhost:7357`.
+Open `http://localhost:7357` in Chrome or Edge. The browser demo uses `http://localhost:8080` for the API; Compose allows requests from the Flutter development server at `http://localhost:7357`.
 
 The emulator uses `http://10.0.2.2:8080` to reach the API on your computer. For a physical Android phone on the same Wi-Fi network, use your computer's LAN IP:
 

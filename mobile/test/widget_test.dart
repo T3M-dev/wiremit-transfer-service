@@ -12,15 +12,29 @@ void main() {
     expect(parseAmountCents('abc'), isNull);
   });
 
+  test('amount errors identify the correction needed', () {
+    expect(amountValidationMessage(''), 'Enter an amount.');
+    expect(amountValidationMessage('9.99'), 'Minimum transfer is USD 10.00.');
+    expect(
+      amountValidationMessage('10.001'),
+      'Use digits and up to two decimal places.',
+    );
+    expect(
+      amountValidationMessage('1000.01'),
+      'Maximum transfer is USD 1,000.00.',
+    );
+    expect(amountValidationMessage('100.00'), isNull);
+  });
+
   testWidgets('send screen explains the demo and validates amount', (
     tester,
   ) async {
     await tester.pumpWidget(const WiremitApp());
-    expect(find.text('Send money'), findsOneWidget);
+    expect(find.text('Create a transfer'), findsOneWidget);
     expect(find.textContaining('Demo mode'), findsOneWidget);
-    await tester.ensureVisible(find.text('Create transfer'));
-    await tester.tap(find.text('Create transfer'));
+    await tester.ensureVisible(find.text('Create pending transfer'));
+    await tester.tap(find.text('Create pending transfer'));
     await tester.pump();
-    expect(find.textContaining('up to two decimal places'), findsOneWidget);
+    expect(find.text('Enter an amount.'), findsOneWidget);
   });
 }

@@ -7,4 +7,4 @@ This Flutter client runs in a browser or on Android and demonstrates the take-ho
 
 The demo customer and recipient names match `../database/sample_data.sql` because the API does not have list endpoints for those records. No actual money is sent. See the [root README](../README.md#flutter-demo-browser-or-android) for startup and connection instructions.
 
-For Chrome, start the API with Docker Compose and run `flutter run -d chrome --web-port 7357` from this directory. Use `-d edge` for Edge. The browser uses `http://localhost:8080` for the API. For Android emulators, the default API address remains `http://10.0.2.2:8080`.
+For Chrome or Edge, start the API with Docker Compose and run `flutter run -d web-server --web-hostname localhost --web-port 7357` from this directory. Open `http://localhost:7357`. The browser uses `http://localhost:8080` for the API. For Android emulators, the default API address remains `http://10.0.2.2:8080`.

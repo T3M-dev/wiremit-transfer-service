@@ -93,14 +93,14 @@ flutter run
 For Chrome or Edge on the same computer, run from `mobile/`:
 
 ```powershell
-flutter run -d chrome --web-port 7357
+flutter run -d web-server --web-hostname localhost --web-port 7357
 ```
 
-Use `-d edge` for Edge. The web app defaults to the host API address `http://localhost:8080`. Keep Docker Compose running while using the client.
+Open `http://localhost:7357` in Chrome or Edge. The web app defaults to the host API address `http://localhost:8080`. Keep Docker Compose running while using the client.
 
 The default API address is `http://10.0.2.2:8080`, the Android emulator route to the host computer. For a physical Android device on the same network, run with `--dart-define=API_BASE_URL=http://YOUR_COMPUTER_IP:8080`. The computer must accept connections on port 8080.
 
-The **Send** screen chooses a sample sender and recipient, validates the amount, and previews the cost. The **Transfers** screen loads the customer's newest transfers, refreshes, and cancels a pending one. It shows loading, empty, success, and error states. The local HTTP setup permits cleartext traffic for this demo.
+The **Send** screen chooses a sample sender and recipient, gives specific amount and field errors, and previews the cost. The **Transfers** screen loads the customer's newest transfers, refreshes, and confirms before cancelling a pending one. It shows loading, empty, success, and error states. Customer history responses are ignored if the selected customer changed while a request was in flight. The local HTTP setup permits cleartext traffic for this demo.
 
 Run mobile checks from `mobile/`:
 

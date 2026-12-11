@@ -12,6 +12,11 @@ const apiBaseUrl = String.fromEnvironment(
   defaultValue: kIsWeb ? 'http://localhost:8080' : 'http://10.0.2.2:8080',
 );
 
+const brandGreen = Color(0xFF25C943);
+const brandInk = Color(0xFF102C33);
+const mutedInk = Color(0xFF52646A);
+const softSurface = Color(0xFFF2F5F5);
+
 void main() => runApp(const WiremitApp());
 
 class DemoRecipient {
@@ -98,12 +103,12 @@ class TransferApi {
         request.headers['Content-Type'] = 'application/json';
         request.body = jsonEncode(body);
       }
-      final streamed = await client.send(request).timeout(
-        const Duration(seconds: 10),
-      );
-      final response = await http.Response.fromStream(streamed).timeout(
-        const Duration(seconds: 10),
-      );
+      final streamed = await client
+          .send(request)
+          .timeout(const Duration(seconds: 10));
+      final response = await http.Response.fromStream(
+        streamed,
+      ).timeout(const Duration(seconds: 10));
       final decoded = jsonDecode(response.body);
       if (decoded is! Map<String, dynamic>) {
         throw const ApiException('The server returned an unexpected response.');
@@ -169,6 +174,18 @@ int? parseAmountCents(String value) {
   return cents >= 1000 && cents <= 100000 ? cents : null;
 }
 
+String? amountValidationMessage(String value) {
+  final trimmed = value.trim();
+  if (trimmed.isEmpty) return 'Enter an amount.';
+  if (!RegExp(r'^\d+(\.\d{1,2})?$').hasMatch(trimmed)) {
+    return 'Use digits and up to two decimal places.';
+  }
+  if (parseAmountCents(trimmed) != null) return null;
+  final whole = int.tryParse(trimmed.split('.').first);
+  if (whole != null && whole < 10) return 'Minimum transfer is USD 10.00.';
+  return 'Maximum transfer is USD 1,000.00.';
+}
+
 String money(int cents) => '\$${(cents / 100).toStringAsFixed(2)}';
 
 class WiremitApp extends StatelessWidget {
@@ -181,16 +198,27 @@ class WiremitApp extends StatelessWidget {
     theme: ThemeData(
       useMaterial3: true,
       colorScheme: ColorScheme.fromSeed(
-        seedColor: const Color(0xFF087F71),
-        primary: const Color(0xFF087F71),
-        surface: const Color(0xFFF7F9F8),
+        seedColor: brandGreen,
+        primary: const Color(0xFF117C31),
+        surface: Colors.white,
       ),
-      scaffoldBackgroundColor: const Color(0xFFF7F9F8),
-      appBarTheme: const AppBarTheme(backgroundColor: Color(0xFFF7F9F8)),
+      scaffoldBackgroundColor: Colors.white,
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Colors.white,
+        foregroundColor: brandInk,
+        surfaceTintColor: Colors.white,
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: Colors.white,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+        fillColor: softSurface,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: Color(0xFFD7E0E2)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: Color(0xFF117C31), width: 2),
+        ),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 17,
@@ -216,8 +244,13 @@ class _TransferHomeState extends State<TransferHome> {
   int tab = 0;
   bool submitting = false;
   bool loading = false;
+  bool attemptedSubmit = false;
+  int listRequest = 0;
   String? listError;
   String? submitError;
+  String? customerError;
+  String? recipientError;
+  String? amountServerError;
   Transfer? lastCreated;
   List<Transfer> transfers = [];
 
@@ -228,28 +261,46 @@ class _TransferHomeState extends State<TransferHome> {
   }
 
   Future<void> loadTransfers() async {
+    final requestedCustomer = customer.id;
+    final requestId = ++listRequest;
     setState(() {
       loading = true;
       listError = null;
     });
     try {
-      final result = await api.list(customer.id);
-      if (!mounted) return;
+      final result = await api.list(requestedCustomer);
+      if (!mounted ||
+          requestId != listRequest ||
+          customer.id != requestedCustomer) {
+        return;
+      }
       setState(() => transfers = result);
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted ||
+          requestId != listRequest ||
+          customer.id != requestedCustomer) {
+        return;
+      }
       setState(() => listError = error.toString());
     } finally {
-      if (mounted) setState(() => loading = false);
+      if (mounted &&
+          requestId == listRequest &&
+          customer.id == requestedCustomer) {
+        setState(() => loading = false);
+      }
     }
   }
 
   Future<void> submit() async {
+    setState(() => attemptedSubmit = true);
     if (!formKey.currentState!.validate() || submitting) return;
     FocusScope.of(context).unfocus();
     setState(() {
       submitting = true;
       submitError = null;
+      customerError = null;
+      recipientError = null;
+      amountServerError = null;
     });
     try {
       final result = await api.create(
@@ -262,16 +313,48 @@ class _TransferHomeState extends State<TransferHome> {
         lastCreated = result;
         amount.clear();
         tab = 1;
+        attemptedSubmit = false;
       });
       await loadTransfers();
     } catch (error) {
-      if (mounted) setState(() => submitError = error.toString());
+      if (!mounted) return;
+      final message = error.toString();
+      setState(() {
+        if (message == 'Customer does not exist') {
+          customerError = 'This customer is unavailable. Choose another.';
+        } else if (message == 'Recipient does not belong to this customer') {
+          recipientError = 'Choose a recipient saved by this customer.';
+        } else if (message.startsWith('amount must')) {
+          amountServerError = message;
+        } else {
+          submitError = message;
+        }
+      });
+      if (amountServerError != null) formKey.currentState?.validate();
     } finally {
       if (mounted) setState(() => submitting = false);
     }
   }
 
   Future<void> cancel(Transfer transfer) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Cancel transfer #${transfer.id}?'),
+        content: const Text('This pending transfer will be marked cancelled.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Keep transfer'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Cancel transfer'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
     try {
       await api.cancel(transfer.id);
       if (!mounted) return;
@@ -298,9 +381,13 @@ class _TransferHomeState extends State<TransferHome> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text(
-        'wiremit',
-        style: TextStyle(fontWeight: FontWeight.w800),
+      title: const Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text('wiremit', style: TextStyle(fontWeight: FontWeight.w900)),
+          SizedBox(width: 10),
+          Text('DEMO', style: TextStyle(fontSize: 11, letterSpacing: 1.4)),
+        ],
       ),
       actions: [
         if (tab == 1)
@@ -320,6 +407,8 @@ class _TransferHomeState extends State<TransferHome> {
       ),
     ),
     bottomNavigationBar: NavigationBar(
+      backgroundColor: Colors.white,
+      indicatorColor: const Color(0xFFDDF8E3),
       selectedIndex: tab,
       onDestinationSelected: selectTab,
       destinations: const [
@@ -348,36 +437,54 @@ class _TransferHomeState extends State<TransferHome> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Text(
-              'Send money',
-              style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800),
+              'Create a transfer',
+              style: TextStyle(
+                fontSize: 30,
+                fontWeight: FontWeight.w800,
+                color: brandInk,
+              ),
             ),
             const SizedBox(height: 6),
             const Text(
-              'A simple USD transfer, with the full cost shown before you send.',
+              'Preview the full cost before recording a pending USD transfer.',
+              style: TextStyle(color: mutedInk),
             ),
             const SizedBox(height: 24),
             Card(
               elevation: 0,
-              color: const Color(0xFFE6F4F0),
+              color: brandInk,
               child: const Padding(
-                padding: EdgeInsets.all(16),
+                padding: EdgeInsets.all(20),
                 child: Row(
                   children: [
-                    Icon(Icons.info_outline),
-                    SizedBox(width: 12),
+                    Icon(Icons.shield_outlined, color: brandGreen, size: 30),
+                    SizedBox(width: 16),
                     Expanded(
                       child: Text(
-                        'Demo mode · Choose from the sample customers and recipients.',
+                        'Demo mode\nChoose from sample customers. No payment is taken.',
+                        style: TextStyle(color: Colors.white, height: 1.4),
                       ),
                     ),
                   ],
                 ),
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 24),
+            const Text(
+              'Transfer details',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: brandInk,
+              ),
+            ),
+            const SizedBox(height: 14),
             DropdownButtonFormField<DemoCustomer>(
               initialValue: customer,
-              decoration: const InputDecoration(labelText: 'Sending as'),
+              decoration: InputDecoration(
+                labelText: 'Sending as',
+                errorText: customerError,
+              ),
               items: demoCustomers
                   .map((c) => DropdownMenuItem(value: c, child: Text(c.name)))
                   .toList(),
@@ -389,6 +496,11 @@ class _TransferHomeState extends State<TransferHome> {
                         customer = value;
                         recipient = value.recipients.first;
                         lastCreated = null;
+                        customerError = null;
+                        recipientError = null;
+                        transfers = [];
+                        loading = false;
+                        listRequest++;
                       });
                     },
             ),
@@ -396,20 +508,31 @@ class _TransferHomeState extends State<TransferHome> {
             DropdownButtonFormField<DemoRecipient>(
               key: ValueKey(customer.id),
               initialValue: recipient,
-              decoration: const InputDecoration(labelText: 'Recipient'),
+              decoration: InputDecoration(
+                labelText: 'Recipient',
+                errorText: recipientError,
+              ),
               items: customer.recipients
                   .map((r) => DropdownMenuItem(value: r, child: Text(r.name)))
                   .toList(),
               onChanged: submitting
                   ? null
                   : (value) {
-                      if (value != null) setState(() => recipient = value);
+                      if (value != null) {
+                        setState(() {
+                          recipient = value;
+                          recipientError = null;
+                        });
+                      }
                     },
             ),
             const SizedBox(height: 14),
             TextFormField(
               controller: amount,
-              onChanged: (_) => setState(() {}),
+              onChanged: (_) {
+                setState(() => amountServerError = null);
+                if (attemptedSubmit) formKey.currentState?.validate();
+              },
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
@@ -421,14 +544,13 @@ class _TransferHomeState extends State<TransferHome> {
                 prefixText: 'USD ',
                 helperText: 'Minimum 10.00 · Maximum 1,000.00',
               ),
-              validator: (value) => parseAmountCents(value ?? '') == null
-                  ? 'Enter USD 10.00–1,000.00, up to two decimal places.'
-                  : null,
+              validator: (value) =>
+                  amountServerError ?? amountValidationMessage(value ?? ''),
             ),
             const SizedBox(height: 22),
             Card(
               elevation: 0,
-              color: Colors.white,
+              color: softSurface,
               child: Padding(
                 padding: const EdgeInsets.all(18),
                 child: Column(
@@ -465,9 +587,22 @@ class _TransferHomeState extends State<TransferHome> {
             ),
             if (submitError != null) ...[
               const SizedBox(height: 12),
-              Text(
-                submitError!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              Row(
+                children: [
+                  Icon(
+                    Icons.error_outline,
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      submitError!,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
             const SizedBox(height: 20),
@@ -484,10 +619,12 @@ class _TransferHomeState extends State<TransferHome> {
                     )
                   : const Icon(Icons.arrow_forward),
               label: Text(
-                submitting ? 'Creating transfer…' : 'Create transfer',
+                submitting ? 'Creating transfer…' : 'Create pending transfer',
               ),
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(54),
+                backgroundColor: brandGreen,
+                foregroundColor: brandInk,
               ),
             ),
             const SizedBox(height: 10),
@@ -508,19 +645,47 @@ class _TransferHomeState extends State<TransferHome> {
       children: [
         const Text(
           'Transfers',
-          style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800),
+          style: TextStyle(
+            fontSize: 30,
+            fontWeight: FontWeight.w800,
+            color: brandInk,
+          ),
         ),
         const SizedBox(height: 6),
-        Text('For ${customer.name} · newest first'),
+        Text(
+          'For ${customer.name} · newest first',
+          style: const TextStyle(color: mutedInk),
+        ),
+        const SizedBox(height: 12),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () => selectTab(0),
+            icon: const Icon(Icons.add),
+            label: const Text('New transfer'),
+          ),
+        ),
         const SizedBox(height: 20),
         if (lastCreated != null)
           Card(
             elevation: 0,
-            color: const Color(0xFFE6F4F0),
+            color: const Color(0xFFDDF8E3),
             child: Padding(
               padding: const EdgeInsets.all(16),
-              child: Text(
-                'Transfer #${lastCreated!.id} created. It is now PENDING.',
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.check_circle_outline,
+                    color: Color(0xFF117C31),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'Transfer #${lastCreated!.id} created. It is now PENDING.',
+                      style: const TextStyle(color: brandInk),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -530,9 +695,15 @@ class _TransferHomeState extends State<TransferHome> {
             child: Center(child: CircularProgressIndicator()),
           ),
         if (listError != null) ...[
-          Text(
-            listError!,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          Card(
+            color: const Color(0xFFFFF1EE),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                'Could not load transfers: $listError',
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
           ),
           const SizedBox(height: 10),
           OutlinedButton(
@@ -553,7 +724,7 @@ class _TransferHomeState extends State<TransferHome> {
               padding: const EdgeInsets.only(top: 10),
               child: Card(
                 elevation: 0,
-                color: Colors.white,
+                color: softSurface,
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(
@@ -580,9 +751,18 @@ class _TransferHomeState extends State<TransferHome> {
                         ],
                       ),
                       const SizedBox(height: 8),
-                      Text(
-                        'Transfer #${transfer.id} · ${transfer.status}',
-                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      Row(
+                        children: [
+                          Text(
+                            'Transfer #${transfer.id}',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              color: mutedInk,
+                            ),
+                          ),
+                          const Spacer(),
+                          _statusBadge(transfer.status),
+                        ],
                       ),
                       const SizedBox(height: 4),
                       Text(
@@ -594,6 +774,9 @@ class _TransferHomeState extends State<TransferHome> {
                           onPressed: () => cancel(transfer),
                           icon: const Icon(Icons.close),
                           label: const Text('Cancel transfer'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: const Color(0xFF9B2C1F),
+                          ),
                         ),
                       ],
                     ],
@@ -604,6 +787,37 @@ class _TransferHomeState extends State<TransferHome> {
       ],
     ),
   );
+
+  Widget _statusBadge(String status) {
+    final pending = status == 'PENDING';
+    final failed = status == 'FAILED';
+    final background = pending
+        ? const Color(0xFFFFEFCB)
+        : failed
+        ? const Color(0xFFFFE1DB)
+        : const Color(0xFFE0E8E8);
+    final foreground = pending
+        ? const Color(0xFF694600)
+        : failed
+        ? const Color(0xFF8B2419)
+        : brandInk;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Text(
+        status,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.5,
+          color: foreground,
+        ),
+      ),
+    );
+  }
 
   Widget _moneyRow(String label, String value, {bool bold = false}) => Row(
     children: [
