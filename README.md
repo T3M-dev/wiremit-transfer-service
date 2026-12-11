@@ -35,6 +35,26 @@ docker compose run --rm api php tests/run.php
 
 The endpoint tests use an isolated in-memory SQLite database, so they do not modify the sample PostgreSQL database.
 
+## Mobile demo (Android)
+
+The two-screen Flutter client in `mobile/` creates transfers and shows the selected sample customer's transfer history. It can cancel a PENDING transfer. It uses the sample customers and recipients from `database/sample_data.sql`; the API does not provide customer or recipient list endpoints. This is a demo client, with no authentication or payment processing.
+
+Start the API with Docker Compose first. For an Android emulator, run:
+
+```powershell
+cd mobile
+flutter pub get
+flutter run
+```
+
+The emulator uses `http://10.0.2.2:8080` to reach the API on your computer. For a physical Android phone on the same Wi-Fi network, use your computer's LAN IP:
+
+```powershell
+flutter run --dart-define=API_BASE_URL=http://YOUR_COMPUTER_IP:8080
+```
+
+The phone must be able to reach port 8080 on your computer. The Android demo permits cleartext HTTP for local development; use HTTPS and authentication before any real deployment. Run `flutter analyze` and `flutter test` from `mobile/` to check the client.
+
 ## API examples
 
 Create a transfer:
@@ -67,7 +87,7 @@ The same command runs all three queries.
 
 ## CI
 
-GitHub Actions builds the API container and runs the automated tests on every push and pull request.
+GitHub Actions builds the API container and runs the PHP and Flutter checks on every push and pull request.
 
 ## What I would do next
 
@@ -79,4 +99,4 @@ GitHub Actions builds the API container and runs the automated tests on every pu
 
 ## Presentation walkthrough
 
-Start from a clean checkout with the commands above. Show `GET /health`, create a valid transfer, submit an invalid amount, cancel a pending transfer, try cancelling it again to show `409`, and run the three queries in `database/queries.sql`. Explain integer-cent fee calculation and the composite recipient/customer foreign key.
+Start from a clean checkout with the commands above. Show `GET /health`, create a valid transfer, submit an invalid amount, cancel a pending transfer, try cancelling it again to show `409`, and run the three queries in `database/queries.sql`. Then use the mobile app to create a transfer and view its PENDING status. Explain integer-cent fee calculation and the composite recipient/customer foreign key.
