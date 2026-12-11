@@ -1,0 +1,4 @@
+interface:
+  display_name: "UX/UI Design"
+  short_description: "Research, design, and build usable web interfaces"
+  default_prompt: "Use $ux-ui-design to improve this web experience with brief design rationale and appropriate validation."
