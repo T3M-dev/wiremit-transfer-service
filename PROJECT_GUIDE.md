@@ -112,13 +112,13 @@ flutter test
 
 ## Validation and limits
 
-- PHP API and fee checks previously passed: 11 passed, 0 failed.
-- Flutter analysis reported no issues; its two tests passed.
-- `docker compose config --quiet` passed, but a full local PostgreSQL/API run has not yet been confirmed because Docker Desktop was unavailable during development.
+- PHP API and fee checks passed in this checkout: 11 passed, 0 failed; PHP syntax checks also passed.
+- Flutter analysis reported no issues; its two tests passed in this checkout.
+- `docker compose config --quiet` passed. Docker built the API, PostgreSQL initialized the sample data, `/health` returned `ok`, and all three reports ran. A live USD 100.00 transfer was created and cancelled.
 - An Android APK build was started but did not complete in the available local environment; an emulator/device run remains to be confirmed.
-- The GitHub Actions workflow is committed locally, but it will not run until the repository is pushed to a GitHub repository with Actions enabled.
+- The GitHub Actions workflow runs PHP, Docker/PostgreSQL, and Flutter checks on push and pull request. Its first remote run must be confirmed after publishing.
 - A network timeout after `POST /transfers` leaves the result uncertain. A retry could create a duplicate because this version has no idempotency key. Before real use, add idempotency, authentication/authorization, HTTPS, and a payment provider/state transition service.
 
 ## Submission checkpoint
 
-The practical requires a public GitHub, GitLab, or Bitbucket repository link, a visible commit history, and no pushes after its deadline. This local repository currently has no remote; publishing and the live presentation remain outside the codebase until a destination is configured.
+The practical requires a public GitHub, GitLab, or Bitbucket repository link, a visible commit history, and no pushes after its deadline. The public repository is [T3M-dev/wiremit-transfer-service](https://github.com/T3M-dev/wiremit-transfer-service). The candidate still needs to email its link before the deadline and rehearse the live presentation.

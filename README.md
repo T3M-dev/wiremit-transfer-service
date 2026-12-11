@@ -3,6 +3,7 @@
 A small first version of a USD transfers service for Wiremit's Graduate Trainee engineering practical.
 
 See [PROJECT_GUIDE.md](PROJECT_GUIDE.md) for the complete project map, decisions, API contract, demo steps, validation evidence, and remaining work.
+Use the [submission checklist](SUBMISSION_CHECKLIST.md) to track the deadline and presentation rehearsal.
 Development skills copied into this repository are listed in [SKILLS.md](SKILLS.md).
 
 ## Scope and focus
