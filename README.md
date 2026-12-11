@@ -39,7 +39,7 @@ docker compose run --rm api php tests/run.php
 
 The endpoint tests use an isolated in-memory SQLite database, so they do not modify the sample PostgreSQL database.
 
-## Mobile demo (Android)
+## Flutter demo (browser or Android)
 
 The two-screen Flutter client in `mobile/` creates transfers and shows the selected sample customer's transfer history. It can cancel a PENDING transfer. It uses the sample customers and recipients from `database/sample_data.sql`; the API does not provide customer or recipient list endpoints. This is a demo client, with no authentication or payment processing.
 
@@ -50,6 +50,14 @@ cd mobile
 flutter pub get
 flutter run
 ```
+
+For a browser demo, run this from `mobile/` instead:
+
+```powershell
+flutter run -d chrome --web-port 7357
+```
+
+Edge also works with `-d edge`. Open the URL printed by Flutter. The browser demo uses `http://localhost:8080` for the API; Compose allows requests from the Flutter development server at `http://localhost:7357`.
 
 The emulator uses `http://10.0.2.2:8080` to reach the API on your computer. For a physical Android phone on the same Wi-Fi network, use your computer's LAN IP:
 

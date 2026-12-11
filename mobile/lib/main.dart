@@ -1,14 +1,15 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
 
 const apiBaseUrl = String.fromEnvironment(
   'API_BASE_URL',
-  defaultValue: 'http://10.0.2.2:8080',
+  defaultValue: kIsWeb ? 'http://localhost:8080' : 'http://10.0.2.2:8080',
 );
 
 void main() => runApp(const WiremitApp());
@@ -90,18 +91,20 @@ class TransferApi {
     String path, [
     Map<String, dynamic>? body,
   ]) async {
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
+    final client = http.Client();
     try {
-      final request = await client
-          .openUrl(method, Uri.parse('$apiBaseUrl$path'))
-          .timeout(const Duration(seconds: 10));
-      request.headers.contentType = ContentType.json;
-      if (body != null) request.write(jsonEncode(body));
-      final response = await request.close().timeout(
+      final request = http.Request(method, Uri.parse('$apiBaseUrl$path'));
+      if (body != null) {
+        request.headers['Content-Type'] = 'application/json';
+        request.body = jsonEncode(body);
+      }
+      final streamed = await client.send(request).timeout(
         const Duration(seconds: 10),
       );
-      final text = await utf8.decoder.bind(response).join();
-      final decoded = jsonDecode(text);
+      final response = await http.Response.fromStream(streamed).timeout(
+        const Duration(seconds: 10),
+      );
+      final decoded = jsonDecode(response.body);
       if (decoded is! Map<String, dynamic>) {
         throw const ApiException('The server returned an unexpected response.');
       }
@@ -114,7 +117,7 @@ class TransferApi {
       return decoded;
     } on ApiException {
       rethrow;
-    } on SocketException {
+    } on http.ClientException {
       throw const ApiException(
         'Could not reach the API. Check the address and connection.',
       );
@@ -125,7 +128,7 @@ class TransferApi {
     } on FormatException {
       throw const ApiException('The server returned an unreadable response.');
     } finally {
-      client.close(force: true);
+      client.close();
     }
   }
 

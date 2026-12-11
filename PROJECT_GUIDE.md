@@ -11,7 +11,7 @@ This is the reference for the submitted code, how to run it, what it demonstrate
 | Task 3: API | Five endpoints in `src/Api.php` and `public/`, with validation and automated endpoint checks |
 | Task 4: run anywhere | `Dockerfile`, `compose.yaml`, `.env.example`, GitHub Actions, and README |
 | Task 5: presentation | Repeatable walkthrough below; the live presentation is done by the candidate |
-| Optional mobile focus | Two screen Android Flutter demo in `mobile/` |
+| Optional client focus | Two screen Flutter demo for browser and Android in `mobile/` |
 
 The project focuses on backend correctness and data integrity while showing a small mobile client. The mobile client uses the API; it has no payment integration. Creating a transfer only records a `PENDING` transfer.
 
@@ -24,8 +24,8 @@ The project focuses on backend correctness and data integrity while showing a sm
 - `src/Api.php`: request validation, persistence, reads, cancellation, and listing.
 - `public/index.php`, `public/router.php`: HTTP entry point and PHP development server routing.
 - `tests/run.php`: fee and API checks using an isolated SQLite database.
-- `mobile/lib/main.dart`: demo UI and HTTP client; `mobile/test/widget_test.dart`: amount and UI validation checks.
-- `.github/workflows/ci.yml`: PHP checks, Docker/PostgreSQL smoke checks, and Flutter checks.
+- `mobile/lib/main.dart`: demo UI and cross-platform HTTP client; `mobile/web/`: browser entry files; `mobile/test/widget_test.dart`: amount and UI validation checks.
+- `.github/workflows/ci.yml`: PHP checks, Docker/PostgreSQL smoke checks, Flutter checks, and a web build.
 
 ## Business rules and decisions
 
@@ -36,6 +36,7 @@ The project focuses on backend correctness and data integrity while showing a sm
 - New transfers start as `PENDING`. Only `PENDING` transfers may be cancelled; a repeat cancel returns HTTP 409.
 - Monthly totals include all statuses. This is an assumption because the brief does not specify a status filter for that report.
 - The API has no authentication or customer/recipient discovery endpoints. The mobile demo therefore offers names and IDs from the seed data only.
+- The browser demo uses `http://localhost:7357` and calls the API at `http://localhost:8080`. The API permits cross-origin browser requests only from the configured `CORS_ALLOWED_ORIGIN`, which defaults to that local demo address. This is a local development setting, not an authorization control.
 
 ## Start and verify the service
 
@@ -89,6 +90,14 @@ flutter pub get
 flutter run
 ```
 
+For Chrome or Edge on the same computer, run from `mobile/`:
+
+```powershell
+flutter run -d chrome --web-port 7357
+```
+
+Use `-d edge` for Edge. The web app defaults to the host API address `http://localhost:8080`. Keep Docker Compose running while using the client.
+
 The default API address is `http://10.0.2.2:8080`, the Android emulator route to the host computer. For a physical Android device on the same network, run with `--dart-define=API_BASE_URL=http://YOUR_COMPUTER_IP:8080`. The computer must accept connections on port 8080.
 
 The **Send** screen chooses a sample sender and recipient, validates the amount, and previews the cost. The **Transfers** screen loads the customer's newest transfers, refreshes, and cancels a pending one. It shows loading, empty, success, and error states. The local HTTP setup permits cleartext traffic for this demo.
@@ -113,10 +122,10 @@ flutter test
 ## Validation and limits
 
 - PHP API and fee checks passed in this checkout: 11 passed, 0 failed; PHP syntax checks also passed.
-- Flutter analysis reported no issues; its two tests passed in this checkout.
+- Flutter analysis reported no issues; its two tests and web build passed in this checkout.
 - `docker compose config --quiet` passed. Docker built the API, PostgreSQL initialized the sample data, `/health` returned `ok`, and all three reports ran. A live USD 100.00 transfer was created and cancelled.
 - An Android APK build was started but did not complete in the available local environment; an emulator/device run remains to be confirmed.
-- The GitHub Actions workflow runs PHP, Docker/PostgreSQL, and Flutter checks on push and pull request. Both jobs passed on the second remote run after pinning CI to the locally validated Flutter 3.44.9 SDK.
+- The GitHub Actions workflow runs PHP, Docker/PostgreSQL, Flutter tests, and a Flutter web build on push and pull request. Both jobs passed before web support was added; the new web build gate will be confirmed on the next push.
 - A network timeout after `POST /transfers` leaves the result uncertain. A retry could create a duplicate because this version has no idempotency key. Before real use, add idempotency, authentication/authorization, HTTPS, and a payment provider/state transition service.
 
 ## Submission checkpoint

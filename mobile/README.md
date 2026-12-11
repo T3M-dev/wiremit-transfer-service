@@ -1,8 +1,10 @@
 # Wiremit Transfers mobile demo
 
-This Android Flutter client demonstrates the take-home transfer API with two screens:
+This Flutter client runs in a browser or on Android and demonstrates the take-home transfer API with two screens:
 
 - **Send:** choose a sample customer and recipient, enter USD 10–1,000, review the fee and total, and create a PENDING transfer.
 - **Transfers:** view that customer's history, refresh it, and cancel a PENDING transfer.
 
-The demo customer and recipient names match `../database/sample_data.sql` because the API does not have list endpoints for those records. No actual money is sent. See the [root README](../README.md#mobile-demo-android) for startup and connection instructions.
+The demo customer and recipient names match `../database/sample_data.sql` because the API does not have list endpoints for those records. No actual money is sent. See the [root README](../README.md#flutter-demo-browser-or-android) for startup and connection instructions.
+
+For Chrome, start the API with Docker Compose and run `flutter run -d chrome --web-port 7357` from this directory. Use `-d edge` for Edge. The browser uses `http://localhost:8080` for the API. For Android emulators, the default API address remains `http://10.0.2.2:8080`.

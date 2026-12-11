@@ -28,6 +28,9 @@ jobs:
           POSTGRES_PASSWORD: ci-local-only
         run: |
           curl --fail --show-error --retry 10 --retry-delay 1 --retry-all-errors http://localhost:8080/health
+          preflight=$(curl --fail --show-error --silent -i -X OPTIONS http://localhost:8080/transfers -H 'Origin: http://localhost:7357' -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: content-type')
+          echo "$preflight" | grep -q '204 No Content'
+          echo "$preflight" | grep -qi 'Access-Control-Allow-Origin: http://localhost:7357'
           created=$(curl --fail --show-error --silent -X POST http://localhost:8080/transfers -H 'Content-Type: application/json' -d '{"customerId":1,"recipientId":1,"amount":"100.00"}')
           echo "$created" | jq -e '.transfer.fee == "3.00" and .transfer.total == "103.00" and .transfer.status == "PENDING"'
           id=$(echo "$created" | jq -r '.transfer.id')
@@ -57,3 +60,5 @@ jobs:
         run: flutter analyze
       - name: Run Flutter tests
         run: flutter test
+      - name: Build Flutter web
+        run: flutter build web
