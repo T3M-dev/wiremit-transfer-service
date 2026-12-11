@@ -379,52 +379,82 @@ class _TransferHomeState extends State<TransferHome> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text('wiremit', style: TextStyle(fontWeight: FontWeight.w900)),
-          SizedBox(width: 10),
-          Text('DEMO', style: TextStyle(fontSize: 11, letterSpacing: 1.4)),
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final shell = Scaffold(
+      appBar: AppBar(
+        title: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('wiremit', style: TextStyle(fontWeight: FontWeight.w900)),
+            SizedBox(width: 10),
+            Text('DEMO', style: TextStyle(fontSize: 11, letterSpacing: 1.4)),
+          ],
+        ),
+        actions: [
+          if (tab == 1)
+            IconButton(
+              tooltip: 'Refresh transfers',
+              onPressed: loading ? null : loadTransfers,
+              icon: const Icon(Icons.refresh),
+            ),
         ],
       ),
-      actions: [
-        if (tab == 1)
-          IconButton(
-            tooltip: 'Refresh transfers',
-            onPressed: loading ? null : loadTransfers,
-            icon: const Icon(Icons.refresh),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: tab == 0 ? buildSend() : buildActivity(),
           ),
-      ],
-    ),
-    body: SafeArea(
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: tab == 0 ? buildSend() : buildActivity(),
         ),
       ),
-    ),
-    bottomNavigationBar: NavigationBar(
-      backgroundColor: Colors.white,
-      indicatorColor: const Color(0xFFDDF8E3),
-      selectedIndex: tab,
-      onDestinationSelected: selectTab,
-      destinations: const [
-        NavigationDestination(
-          icon: Icon(Icons.send_outlined),
-          selectedIcon: Icon(Icons.send),
-          label: 'Send',
+      bottomNavigationBar: NavigationBar(
+        backgroundColor: Colors.white,
+        indicatorColor: const Color(0xFFDDF8E3),
+        selectedIndex: tab,
+        onDestinationSelected: selectTab,
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.send_outlined),
+            selectedIcon: Icon(Icons.send),
+            label: 'Send',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.receipt_long_outlined),
+            selectedIcon: Icon(Icons.receipt_long),
+            label: 'Transfers',
+          ),
+        ],
+      ),
+    );
+
+    if (size.width < 700) return shell;
+
+    return ColoredBox(
+      color: const Color(0xFFE9F1EF),
+      child: Center(
+        child: Container(
+          width: 620,
+          height: min(size.height - 40, 920),
+          margin: const EdgeInsets.symmetric(vertical: 20),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: const Color(0xFFD1E1DB)),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x240F2C33),
+                blurRadius: 32,
+                offset: Offset(0, 12),
+              ),
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: shell,
         ),
-        NavigationDestination(
-          icon: Icon(Icons.receipt_long_outlined),
-          selectedIcon: Icon(Icons.receipt_long),
-          label: 'Transfers',
-        ),
-      ],
-    ),
-  );
+      ),
+    );
+  }
 
   Widget buildSend() {
     final cents = parseAmountCents(amount.text);

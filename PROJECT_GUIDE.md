@@ -96,7 +96,7 @@ For Chrome or Edge on the same computer, run from `mobile/`:
 flutter run -d web-server --web-hostname localhost --web-port 7357
 ```
 
-Open `http://localhost:7357` in Chrome or Edge. The web app defaults to the host API address `http://localhost:8080`. Keep Docker Compose running while using the client.
+Open `http://localhost:7357` in Chrome or Edge. On wide screens, the app is framed against a pale background so its header, form, and navigation read as one surface. The web app defaults to the host API address `http://localhost:8080`. Keep Docker Compose running while using the client.
 
 The default API address is `http://10.0.2.2:8080`, the Android emulator route to the host computer. For a physical Android device on the same network, run with `--dart-define=API_BASE_URL=http://YOUR_COMPUTER_IP:8080`. The computer must accept connections on port 8080.
 

@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wiremit_mobile/main.dart';
 
@@ -36,5 +37,24 @@ void main() {
     await tester.tap(find.text('Create pending transfer'));
     await tester.pump();
     expect(find.text('Enter an amount.'), findsOneWidget);
+  });
+
+  testWidgets('wide screens frame the app against a separate background', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const WiremitApp());
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is ColoredBox && widget.color == const Color(0xFFE9F1EF),
+      ),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
   });
 }
